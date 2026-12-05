@@ -42,6 +42,39 @@ describe('gerber', () => {
         expect(b.minY).toBeCloseTo(0, 3);
     });
 
+    it('keeps the holes of a fractured region (KiCad zone fill)', () => {
+        // 10 x 10 square with a 2 x 2 hole reached through a zero-width cut-in
+        const hole = (dir: 'same' | 'opposite') => (dir === 'same'
+            ? 'X40000Y40000D01*\nX60000Y40000D01*\nX60000Y60000D01*\nX40000Y60000D01*\n'
+            : 'X40000Y60000D01*\nX60000Y60000D01*\nX60000Y40000D01*\nX40000Y40000D01*\n');
+        for (const dir of ['same', 'opposite'] as const) {
+            const g = parseGerber(
+                `${header}G36*\nX0Y0D02*\nX100000Y0D01*\nX100000Y100000D01*\nX0Y100000D01*\nX0Y50000D01*\nX40000Y50000D01*\n`
+                + `${hole(dir)}X40000Y50000D01*\nX0Y50000D01*\nX0Y0D01*\nG37*\nM02*`,
+            );
+            expect(totalArea(g.polygons)).toBeCloseTo(96, 3);
+            expect(toExPolygons(g.polygons)[0].holes).toHaveLength(1);
+        }
+    });
+
+    it('keeps region holes when more copper is added in the same polarity', () => {
+        // the zone of the test above plus a pad in its hole and a pad outside
+        const g = parseGerber(
+            `${header}%ADD10C,1*%\nG36*\nX0Y0D02*\nX100000Y0D01*\nX100000Y100000D01*\nX0Y100000D01*\nX0Y50000D01*\nX40000Y50000D01*\n`
+            + 'X40000Y40000D01*\nX60000Y40000D01*\nX60000Y60000D01*\nX40000Y60000D01*\nX40000Y50000D01*\nX0Y50000D01*\nX0Y0D01*\nG37*\n'
+            + 'D10*\nX50000Y50000D03*\nX150000Y50000D03*\nM02*',
+        );
+        expect(totalArea(g.polygons)).toBeCloseTo(96 + 2 * Math.PI * 0.25, 1);
+        expect(toExPolygons(g.polygons)).toHaveLength(3);
+    });
+
+    it('keeps the hole of a thermal macro and of a mirrored ring aperture', () => {
+        const thermal = parseGerber(`${header}%AMTH*\n7,0,0,2,1,0.2,0*%\n%ADD10TH*%\nD10*\nX0Y0D03*\nM02*`);
+        expect(totalArea(thermal.polygons)).toBeCloseTo((Math.PI * (1 - 0.25)) - 4 * 0.2 * 0.5, 1);
+        const ring = parseGerber(`${header}%LMX*%\n%ADD10C,2X1*%\nD10*\nX0Y0D03*\nM02*`);
+        expect(totalArea(ring.polygons)).toBeCloseTo(Math.PI * (1 - 0.25), 2);
+    });
+
     it('supports aperture macros (EAGLE octagon)', () => {
         const g = parseGerber(`${header}%AMOC8*\n5,1,8,0,0,1.08239X$1,22.5*%\n%ADD10OC8,1.524*%\nD10*\nX0Y0D03*\nM02*`);
         // regular octagon with inscribed diameter 1.524

@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.16",
+    "date": "December 5, 2026",
+    "notes": [
+      "PCB Wizard: copper zone fills from KiCad 10 keep their clearances. The holes inside a filled zone were lost, the whole zone became one solid plate and only the board outline was isolated (issue #3)",
+      "Gerber: the hole of a thermal macro aperture and of a mirrored ring aperture is kept",
+      "PCB Wizard: a project with copper on one side only selects that side to mill"
+    ]
+  },
+  {
     "version": "1.0.15",
     "date": "November 22, 2026",
     "notes": [
@@ -17,14 +26,6 @@
       "PCB Wizard: the open project is kept when G-PCB is closed; on the next start the wizard offers to continue it. The work zero and Z0 are kept only if the machine reports the same position as before, otherwise they are set again (switch: *Keep the project after closing G-PCB*)",
       "PCB Wizard: *What to make* at the top of the plan — isolation, drilling, large holes, outline — with the number of programs and the time; a new project starts with all of them",
       "PCB Wizard: *Skip* a program on the Run step; skipped programs are shown apart from the finished ones"
-    ]
-  },
-  {
-    "version": "1.0.13",
-    "date": "November 22, 2026",
-    "notes": [
-      "Test board 50 × 50 mm in samples/test-board-50x50 (also on g-pcb.com) to check the finest trace and clearance your machine can mill",
-      "Height map: no false \"outside the probed area\" warning for the rapid return to X0 Y0 at the end of a program; only cutting moves are checked"
     ]
   }
 ]

@@ -136,6 +136,13 @@ const PcbWizard = () => {
         };
     }, []);
 
+    // a project with copper on one side only is milled on that side
+    useEffect(() => {
+        if (!project) return;
+        const only = project.top && !project.bottom ? 'top' : project.bottom && !project.top ? 'bottom' : null;
+        if (only && only !== settings.side) setSettings((prev) => ({ ...prev, side: only }));
+    }, [project]);
+
     const board = useMemo(() => (project ? buildBoardModel(project, settings.side) : null), [project, settings.side]);
     const layout = useMemo(
         () => (board ? layoutPanel(board.width, board.height, settings.stock) : null),

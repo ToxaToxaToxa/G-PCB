@@ -12,6 +12,8 @@ import {
     arcPoints,
     circlePath,
     difference,
+    fillEvenOdd,
+    isOuter,
     obroundPath,
     rectPath,
     regularPolygonPath,
@@ -19,6 +21,7 @@ import {
     strokeRound,
     strokeShape,
     toInt,
+    totalArea,
     translatePaths,
     union,
     unionAll,
@@ -101,7 +104,8 @@ export const parseGerber = (content: string): GerberImage => {
     let fileFunction: string | undefined;
 
     const flush = () => {
-        const parts: Paths = unionAll(batchPolys);
+        // every op holds a valid polygon set: holes keep their direction
+        const parts: Paths = union(batchPolys, []);
         let shapes = parts;
         batchRound.forEach((lines, width) => {
             shapes = union(shapes, strokeRound(lines, width));
@@ -119,7 +123,9 @@ export const parseGerber = (content: string): GerberImage => {
             batchDark = op.dark;
         }
         if (op.kind === 'polys') {
-            batchPolys.push(...op.paths);
+            // a mirrored set comes reversed as a whole; turn it back, holes included
+            const p = op.paths;
+            batchPolys.push(...(totalArea(p) < 0 ? p.map((q) => [...q].reverse()) : p));
         } else {
             const list = batchRound.get(op.width) ?? [];
             list.push(op.line.map(([px, py]) => toInt(px, py)));
@@ -326,10 +332,12 @@ export const parseGerber = (content: string): GerberImage => {
                     warnings.add(`Unsupported aperture macro primitive ${code} in ${macro.name}`);
                     continue;
             }
+            // moire and thermal are already valid sets with holes; the rest are single loops
+            const solid = code === 6 || code === 7 ? paths : unionAll(paths);
             if (exposure === 0) {
-                shape = difference(shape, unionAll(paths));
+                shape = difference(shape, solid);
             } else {
-                shape = union(shape, unionAll(paths));
+                shape = union(shape, solid);
             }
         }
         return { shape };
@@ -454,7 +462,7 @@ export const parseGerber = (content: string): GerberImage => {
                 } else {
                     const line = pts.map(([px, py]) => toInt(px, py));
                     const shape = transformAperture(current.shape);
-                    for (const outer of shape) {
+                    for (const outer of shape.length > 1 ? shape.filter(isOuter) : shape) {
                         emit({ kind: 'polys', dark, paths: strokeShape(outer, line) });
                     }
                     strokes.push({ width: width ?? 0, points: pts });
@@ -604,7 +612,7 @@ export const parseGerber = (content: string): GerberImage => {
                     emit({
                         kind: 'polys',
                         dark,
-                        paths: unionAll(regionContours.map((c) => c.map(([px, py]) => toInt(px, py)))),
+                        paths: regionContours.flatMap((c) => fillEvenOdd([c.map(([px, py]) => toInt(px, py))])),
                     });
                 }
                 regionMode = false;

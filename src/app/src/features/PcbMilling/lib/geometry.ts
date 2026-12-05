@@ -171,6 +171,14 @@ export const unionAll = (paths: Paths): Paths => {
     return execute(ClipperLib.ClipType.ctUnion, oriented, []);
 };
 
+/**
+ * Fills closed contours with the even-odd rule. A Gerber region contour may
+ * reach its holes through zero-width cut-ins (KiCad zone fills); whatever
+ * the direction of the hole loops, they stay holes.
+ */
+export const fillEvenOdd = (paths: Paths): Paths =>
+    execute(ClipperLib.ClipType.ctUnion, paths.filter((p) => p.length >= 3), [], ClipperLib.PolyFillType.pftEvenOdd);
+
 /** Union of already valid polygon sets (holes preserved). */
 export const union = (a: Paths, b: Paths): Paths =>
     execute(ClipperLib.ClipType.ctUnion, a, b);

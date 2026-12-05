@@ -123,6 +123,11 @@ G-PCB is free software under the [GNU General Public License v3](LICENSE), like 
 <details>
 <summary>Expand to see all version notes</summary>
 
+### 1.0.16 (December 5, 2026)
+- PCB Wizard: copper zone fills from KiCad 10 keep their clearances. The holes inside a filled zone were lost, the whole zone became one solid plate and only the board outline was isolated (issue #3)
+- Gerber: the hole of a thermal macro aperture and of a mirrored ring aperture is kept
+- PCB Wizard: a project with copper on one side only selects that side to mill
+
 ### 1.0.15 (November 22, 2026)
 - PCB Wizard: the project is now really kept after closing G-PCB. In 1.0.14 it was saved in the window's own storage, which the desktop app starts empty every time; it is now a file in the app data folder
 - PCB Wizard: on the Run step, *Start* stays locked until the red *I removed the probe clip* button is pressed; it is asked again after every Z0 probing
